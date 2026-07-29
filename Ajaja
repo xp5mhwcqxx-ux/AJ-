@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบออกเอกสาร - พรชัยเจริญการผ้าใบ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Kanit -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .print-area {
+                box-shadow: none !important;
+                border: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+            @page {
+                size: A4;
+                margin: 8mm;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 antialiased min-h-screen py-4 px-2 sm:px-4">
+
+    <!-- Control Bar (No Print) -->
+    <div class="max-w-4xl mx-auto mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 no-print">
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="font-bold text-lg text-slate-800">ระบบสร้างเอกสาร พรชัยเจริญการผ้าใบ</h1>
+                <p class="text-xs text-slate-500">ปรับแต่งรูปแบบเอกสาร เลือกชื่อร้าน และพิมพ์ PDF ได้ง่ายๆ</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF
+                </button>
+            </div>
+        </div>
+
+        <hr class="my-4 border-slate-100">
+
+        <!-- Company Type & Logo Section -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div class="bg-indigo-50/50 p-3 rounded-xl border border-indigo-100">
+                <label class="block text-xs font-semibold text-indigo-900 mb-1">
+                    <i class="fa-solid fa-building"></i> รูปแบบองค์กร / ร้านค้า
+                </label>
+                <select id="companyTypeSelect" onchange="updateCompanyType()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                    <option value="ห้างหุ้นส่วนจำกัด พรชัยเจริญการผ้าใบ|PORNCHAICHAROEN KARNPHABAI LIMITED PARTNERSHIP">ห้างหุ้นส่วนจำกัด พรชัยเจริญการผ้าใบ</option>
+                    <option value="บริษัท พรชัยเจริญการผ้าใบ จำกัด|PORNCHAICHAROEN KARNPHABAI CO., LTD.">บริษัท พรชัยเจริญการผ้าใบ จำกัด</option>
+                </select>
+            </div>
+
+            <div class="bg-indigo-50/50 p-3 rounded-xl border border-indigo-100">
+                <label class="block text-xs font-semibold text-indigo-900 mb-1">
+                    <i class="fa-solid fa-image"></i> โลโก้ร้าน
+                </label>
+                <select id="logoOption" onchange="changeLogoOption(this.value)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                    <option value="default">โลโก้เริ่มต้น (logo.png)</option>
+                    <option value="text">ข้อความชื่อร้านอย่างเดียว</option>
+                    <option value="upload">📁 อัปโหลดรูปโลโก้เอง</option>
+                </select>
+                <input type="file" id="logoUpload" accept="image/*" onchange="handleLogoUpload(event)" class="hidden mt-2 text-xs text-slate-500 w-full">
+            </div>
+        </div>
+
+        <!-- Form Control inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภทเอกสาร</label>
+                <select id="docType" onchange="updateDocType()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                    <option value="ใบเสนอราคา / QUOTATION">ใบเสนอราคา (Quotation)</option>
+                    <option value="ใบส่งสินค้า / DELIVERY ORDER">ใบส่งสินค้า (Delivery Order)</option>
+                    <option value="ใบเสร็จรับเงิน / ใบกำกับภาษี">ใบเสร็จรับเงิน / ใบกำกับภาษี</option>
+                    <option value="ใบแจ้งหนี้ / INVOICE">ใบแจ้งหนี้ (Invoice)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">การแสดงเล่มที่/เลขที่</label>
+                <select id="showNoOption" onchange="toggleNumberDisplay()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                    <option value="show">แสดง เล่มที่ และ เลขที่</option>
+                    <option value="hide">ซ่อนทั้งหมด (ไม่แสดงตัวอักษร)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">เล่มที่ (Book No.)</label>
+                <input type="text" id="bookNo" value="001" oninput="updateNumberText()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">เลขที่ (No.)</label>
+                <input type="text" id="docNo" value="0001" oninput="updateNumberText()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+        </div>
+
+        <!-- Date & Signature Upload Control -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่เอกสาร</label>
+                <input type="date" id="docDate" onchange="updateDateText(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">รูปภาพลายเซ็นผู้จัดการ (นาย ธนพัต แสงทอง)</label>
+                <input type="file" id="signatureUpload" accept="image/*" onchange="handleSignatureUpload(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+            </div>
+        </div>
+
+        <!-- Customer Form Inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อลูกค้า / บริษัทลูกค้า</label>
+                <input type="text" placeholder="ระบุชื่อลูกค้า..." oninput="updateText('custNameText', this.value || 'ลูกค้าทั่วไป')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">เลขประจำตัวผู้เสียภาษีลูกค้า (ถ้ามี)</label>
+                <input type="text" placeholder="ระบุเลขผู้เสียภาษี..." oninput="updateText('custTaxText', this.value ? 'เลขผู้เสียภาษี: ' + this.value : '')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ที่อยู่ลูกค้า</label>
+                <input type="text" placeholder="ระบุที่อยู่ลูกค้า..." oninput="updateText('custAddrText', this.value ? 'ที่อยู่: ' + this.value : 'ที่อยู่: -')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทรศัพท์ลูกค้า</label>
+                <input type="text" placeholder="ระบุเบอร์โทรศัพท์..." oninput="updateText('custPhoneText', this.value ? 'เบอร์โทร: ' + this.value : 'เบอร์โทร: -')" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            </div>
+        </div>
+
+        <!-- Items Add Section -->
+        <div class="mt-4 pt-3 border-t border-slate-100">
+            <h3 class="text-xs font-semibold text-slate-700 mb-2">เพิ่มรายการสินค้า / บริการ</h3>
+            <form id="addItemForm" class="grid grid-cols-12 gap-2" onsubmit="addItem(event)">
+                <div class="col-span-12 sm:col-span-5">
+                    <input type="text" id="itemName" required placeholder="ชื่อสินค้า (เช่น ผ้าใบ 7x7)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="col-span-4 sm:col-span-2">
+                    <input type="number" id="itemQty" min="1" value="1" required placeholder="จำนวน" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="col-span-8 sm:col-span-3">
+                    <input type="number" id="itemPrice" step="0.01" min="0" required placeholder="ราคา/หน่วย" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="col-span-12 sm:col-span-2">
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-xl text-sm transition">
+                        + เพิ่มรายการ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Document Print Preview Area -->
+    <div class="max-w-4xl mx-auto bg-white p-4 sm:p-8 rounded-2xl shadow-lg border border-slate-200 print-area text-slate-800 overflow-x-auto">
+        
+        <!-- Header Section -->
+        <div class="flex flex-row justify-between items-start border-b-2 border-slate-800 pb-4 mb-4 gap-2">
+            <div class="flex flex-row items-start gap-3 max-w-[68%]">
+                <!-- Frameless Logo Container -->
+                <div id="logoBox" class="w-16 h-16 sm:w-24 sm:h-24 flex items-center justify-center flex-shrink-0">
+                    <img id="companyLogo" src="logo.png" alt="Logo" class="max-w-full max-h-full object-contain" onerror="this.src='https://via.placeholder.com/80?text=CS+Logo'">
+                </div>
+                <div>
+                    <h2 class="font-bold text-base sm:text-lg text-slate-900 leading-tight" id="displayCompanyName">ห้างหุ้นส่วนจำกัด พรชัยเจริญการผ้าใบ</h2>
+                    <p class="text-[9px] sm:text-[11px] font-medium text-slate-600 leading-tight mt-0.5" id="displayCompanyEn">PORNCHAICHAROEN KARNPHABAI LIMITED PARTNERSHIP</p>
+                    <p class="text-[10px] sm:text-xs text-slate-500 mt-1 leading-snug">49/1 หมู่1 ถ.ราชสีมา-โชคชัย ต.หัวทะเล อ.เมือง จ.นครราชสีมา 30000</p>
+                    <p class="text-[10px] sm:text-xs text-slate-500">โทร. 081-9550818 , 044-264273 | Email : aj.an@hotmail.com</p>
+                    <p class="text-[10px] sm:text-xs text-slate-500">หมายเลขผู้เสียภาษี 0303562002367</p>
+                </div>
+            </div>
+            <div class="text-right flex-shrink-0 max-w-[32%]">
+                <h1 id="docTitleDisplay" class="text-xs sm:text-base font-bold text-indigo-900 uppercase leading-tight">ใบเสนอราคา / QUOTATION</h1>
+                <!-- Document Info Box -->
+                <div class="mt-2 text-[10px] sm:text-xs text-slate-600 space-y-0.5" id="numberInfoBox">
+                    <p id="bookNoRow"><strong>เล่มที่:</strong> <span id="bookNoText">001</span></p>
+                    <p id="docNoRow"><strong>เลขที่:</strong> <span id="docNoText">0001</span></p>
+                    <p id="docDateRow"><strong>วันที่:</strong> <span id="docDateText">-</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Info -->
+        <div class="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200 text-[11px] sm:text-xs space-y-0.5">
+            <p class="font-bold text-slate-700 mb-1">ข้อมูลลูกค้า / Customer:</p>
+            <p class="font-semibold text-slate-900" id="custNameText">ลูกค้าทั่วไป</p>
+            <p class="text-slate-600 break-words" id="custAddrText">ที่อยู่: -</p>
+            <p class="text-slate-600" id="custPhoneText">เบอร์โทร: -</p>
+            <p class="text-slate-600" id="custTaxText"></p>
+        </div>
+
+        <!-- Items Table -->
+        <div class="w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse mb-4 text-[11px] sm:text-xs min-w-[500px]">
+                <thead>
+                    <tr class="bg-slate-800 text-white font-semibold">
+                        <th class="py-2 px-2 text-center w-10 rounded-l-lg">ลำดับ</th>
+                        <th class="py-2 px-3">รายการสินค้า / รายละเอียด</th>
+                        <th class="py-2 px-2 text-center w-16">จำนวน</th>
+                        <th class="py-2 px-3 text-right w-24">ราคา/หน่วย</th>
+                        <th class="py-2 px-3 text-right w-28 rounded-r-lg">จำนวนเงิน</th>
+                        <th class="py-2 px-1 text-center w-8 no-print"></th>
+                    </tr>
+                </thead>
+                <tbody id="itemsTableBody" class="divide-y divide-slate-200">
+                    <!-- Items will render here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Summary Calculation & Text Amount -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 text-[11px] sm:text-xs gap-4">
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 w-full sm:w-auto flex-1">
+                <p class="text-slate-500 text-[10px]">จำนวนเงินตัวหนังสือ (Amount in words):</p>
+                <p class="font-bold text-slate-800 text-xs sm:text-sm mt-0.5" id="thaiTextAmount">ศูนย์บาทถ้วน</p>
+            </div>
+            <div class="w-full sm:w-64 space-y-1.5 flex-shrink-0">
+                <div class="flex justify-between text-slate-600">
+                    <span>รวมเป็นเงิน (Subtotal):</span>
+                    <span id="subtotalText">฿0.00</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                    <span>ภาษีมูลค่าเพิ่ม (VAT 7%):</span>
+                    <span id="vatText">฿0.00</span>
+                </div>
+                <div class="flex justify-between font-bold text-xs sm:text-sm text-indigo-900 pt-1.5 border-t border-slate-300">
+                    <span>จำนวนเงินรวมทั้งสิ้น:</span>
+                    <span id="grandTotalText">฿0.00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Signature Footer -->
+        <div id="signatureFooter" class="flex justify-end items-end gap-6 pt-6 border-t border-slate-200 text-[11px] sm:text-xs text-center mt-auto">
+            <!-- Customer Signature Box (Shown only for Delivery Order) -->
+            <div id="customerSignBox" class="w-1/2 hidden">
+                <div class="h-16 border-b border-dashed border-slate-400 mb-1.5 flex items-end justify-center pb-1"></div>
+                <p class="font-medium text-slate-700">ผู้รับสินค้า / Receiver</p>
+                <p class="text-slate-400 text-[9px] mt-0.5">วันที่ ...... / ...... / ......</p>
+            </div>
+
+            <!-- Shop Manager Signature Box (Always Right Aligned) -->
+            <div id="shopSignBox" class="w-1/2">
+                <div class="h-16 border-b border-dashed border-slate-400 mb-1.5 flex items-end justify-center pb-1 relative">
+                    <img id="managerSignatureImg" src="" alt="ลายเซ็น" class="hidden max-h-14 object-contain absolute bottom-1">
+                </div>
+                <p class="font-bold text-slate-800">นาย ธนพัต แสงทอง</p>
+                <p class="font-medium text-slate-600 text-[10px]" id="managerTitleLabel">ผู้จัดการ / ห้างหุ้นส่วนจำกัด พรชัยเจริญการผ้าใบ</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script -->
+    <script>
+        let items = [];
+
+        // Set default date to today
+        document.getElementById('docDate').valueAsDate = new Date();
+        updateDateText(document.getElementById('docDate').value);
+
+        function updateCompanyType() {
+            const val = document.getElementById('companyTypeSelect').value.split('|');
+            document.getElementById('displayCompanyName').innerText = val[0];
+            document.getElementById('displayCompanyEn').innerText = val[1];
+            document.getElementById('managerTitleLabel').innerText = `ผู้จัดการ / ${val[0]}`;
+        }
+
+        function changeLogoOption(val) {
+            const logoBox = document.getElementById('logoBox');
+            const companyLogo = document.getElementById('companyLogo');
+            const logoUpload = document.getElementById('logoUpload');
+
+            if (val === 'upload') {
+                logoUpload.classList.remove('hidden');
+                logoBox.classList.remove('hidden');
+            } else if (val === 'text') {
+                logoUpload.classList.add('hidden');
+                logoBox.classList.add('hidden');
+            } else {
+                logoUpload.classList.add('hidden');
+                logoBox.classList.remove('hidden');
+                companyLogo.src = 'logo.png';
+            }
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('companyLogo').src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleSignatureUpload(event) {
+            const file = event.target.files[0];
+            const signatureImg = document.getElementById('managerSignatureImg');
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    signatureImg.src = e.target.result;
+                    signatureImg.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                signatureImg.classList.add('hidden');
+            }
+        }
+
+        function updateText(id, val) {
+            document.getElementById(id).innerText = val;
+        }
+
+        function updateNumberText() {
+            document.getElementById('bookNoText').innerText = document.getElementById('bookNo').value || '-';
+            document.getElementById('docNoText').innerText = document.getElementById('docNo').value || '-';
+        }
+
+        function toggleNumberDisplay() {
+            const option = document.getElementById('showNoOption').value;
+            const numberInfoBox = document.getElementById('numberInfoBox');
+
+            if (option === 'hide') {
+                numberInfoBox.classList.add('hidden');
+            } else {
+                numberInfoBox.classList.remove('hidden');
+                updateNumberText();
+            }
+        }
+
+        function updateDateText(val) {
+            if (!val) {
+                document.getElementById('docDateText').innerText = '-';
+                return;
+            }
+            const d = new Date(val);
+            document.getElementById('docDateText').innerText = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        function updateDocType() {
+            const val = document.getElementById('docType').value;
+            document.getElementById('docTitleDisplay').innerText = val;
+            
+            const custSignBox = document.getElementById('customerSignBox');
+
+            if (val.includes('ใบส่งสินค้า')) {
+                custSignBox.classList.remove('hidden');
+            } else {
+                custSignBox.classList.add('hidden');
+            }
+        }
+
+        // Thai Baht Text Converter Function
+        function bahtText(num) {
+            if (isNaN(num) || num === 0) return "ศูนย์บาทถ้วน";
+            num = num.toFixed(2);
+            let [integer, fraction] = num.split('.');
+
+            const numbers = ["", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
+            const digits = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน", "ล้าน"];
+
+            function convertGroup(nStr) {
+                let text = "";
+                let len = nStr.length;
+                for (let i = 0; i < len; i++) {
+                    let digit = parseInt(nStr[i]);
+                    let pos = len - i - 1;
+                    if (digit !== 0) {
+                        if (pos === 1 && digit === 1) text += "สิบ";
+                        else if (pos === 1 && digit === 2) text += "ยี่สิบ";
+                        else if (pos === 0 && digit === 1 && len > 1) text += "เอ็ด";
+                        else text += numbers[digit] + digits[pos];
+                    }
+                }
+                return text;
+            }
+
+            let result = "";
+            let intLen = integer.length;
+            if (intLen > 6) {
+                let millionGroup = integer.substring(0, intLen - 6);
+                let restGroup = integer.substring(intLen - 6);
+                result = convertGroup(millionGroup) + "ล้าน" + convertGroup(restGroup);
+            } else {
+                result = convertGroup(integer);
+            }
+
+            result += "บาท";
+
+            if (fraction === "00" || !fraction) {
+                result += "ถ้วน";
+            } else {
+                result += convertGroup(fraction) + "สตางค์";
+            }
+
+            return result;
+        }
+
+        function renderItems() {
+            const tbody = document.getElementById('itemsTableBody');
+            tbody.innerHTML = '';
+
+            let subtotal = 0;
+
+            if (items.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td colspan="6" class="py-8 text-center text-slate-400 font-light">
+                        ยังไม่มีรายการสินค้า กรุณากรอกฟอร์มเพิ่มรายการด้านบน
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            } else {
+                items.forEach((item, idx) => {
+                    const total = item.qty * item.price;
+                    subtotal += total;
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50";
+                    tr.innerHTML = `
+                        <td class="py-2 px-2 text-center text-slate-400">${idx + 1}</td>
+                        <td class="py-2 px-3 font-medium text-slate-800 break-words">${item.name}</td>
+                        <td class="py-2 px-2 text-center text-slate-700">${item.qty}</td>
+                        <td class="py-2 px-3 text-right text-slate-700 whitespace-nowrap">฿${item.price.toLocaleString('th-TH', {minimumFractionDigits: 2})}</td>
+                        <td class="py-2 px-3 text-right font-semibold text-slate-900 whitespace-nowrap">฿${total.toLocaleString('th-TH', {minimumFractionDigits: 2})}</td>
+                        <td class="py-2 px-1 text-center no-print">
+                            <button onclick="removeItem(${idx})" class="text-red-500 hover:text-red-700">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            const vat = subtotal * 0.07;
+            const grandTotal = subtotal + vat;
+
+            document.getElementById('subtotalText').innerText = `฿${subtotal.toLocaleString('th-TH', {minimumFractionDigits: 2})}`;
+            document.getElementById('vatText').innerText = `฿${vat.toLocaleString('th-TH', {minimumFractionDigits: 2})}`;
+            document.getElementById('grandTotalText').innerText = `฿${grandTotal.toLocaleString('th-TH', {minimumFractionDigits: 2})}`;
+            
+            // Update Thai Baht Text
+            document.getElementById('thaiTextAmount').innerText = `(${bahtText(grandTotal)})`;
+        }
+
+        function addItem(e) {
+            e.preventDefault();
+            const name = document.getElementById('itemName').value;
+            const qty = parseFloat(document.getElementById('itemQty').value);
+            const price = parseFloat(document.getElementById('itemPrice').value);
+
+            if (name && qty > 0 && price >= 0) {
+                items.push({ name, qty, price });
+                renderItems();
+                document.getElementById('itemName').value = '';
+                document.getElementById('itemQty').value = '1';
+                document.getElementById('itemPrice').value = '';
+            }
+        }
+
+        function removeItem(idx) {
+            items.splice(idx, 1);
+            renderItems();
+        }
+
+        // Initial setup
+        updateDocType();
+        renderItems();
+    </script>
+</body>
+</html>
